@@ -4,18 +4,20 @@
 :source-highlighter: highlightjs
 :highlightjs-languages: yaml,console
 
-= DynDRest :: A Simple Dynamic DNS Rest Service
-
-image:https://github.com/th-schwarz/DynDRest/actions/workflows/build-and-analyse.yml/badge.svg["GitHub CI Build Status",link="https://github.com/th-schwarz/DynDRest/actions/workflows/build-and-analyse.yml"]
-
 :sonarURL: https://sonarcloud.io/dashboard?id=th-schwarz_DynDRest
 :sonarSummaryURL: https://sonarcloud.io/summary/new_code?id=th-schwarz_DynDRest
+
+[cols="2*",frame=none,grid=none]
+|===
+|image:img/DynDRest-logo-light-wide.svg[logo,300]
+|image:https://github.com/th-schwarz/DynDRest/actions/workflows/build-and-analyse.yml/badge.svg["GitHub CI Build Status",link="https://github.com/th-schwarz/DynDRest/actions/workflows/build-and-analyse.yml"]
 
 {sonarURL}[image:https://sonarcloud.io/api/project_badges/measure?project=th-schwarz_DynDRest&metric=alert_status[Quality Gate Status]]
 {sonarURL}[image:https://sonarcloud.io/api/project_badges/measure?project=th-schwarz_DynDRest&metric=security_rating[Security Rating]]
 {sonarSummaryURL}[image:https://sonarcloud.io/api/project_badges/measure?project=th-schwarz_DynDRest&metric=coverage[Coverage]]
 {sonarURL}[image:https://sonarcloud.io/api/project_badges/measure?project=th-schwarz_DynDRest&metric=ncloc[Lines of Code]]
 {sonarSummaryURL}[image:https://sonarcloud.io/api/project_badges/measure?project=th-schwarz_DynDRest&metric=code_smells[Code Smells]]
+|===
 
 Give it a try!
 https://github.com/th-schwarz/DynDRest/releases[image:https://img.shields.io/github/v/release/th-schwarz/DynDRest?include_prereleases[GitHub release (latest by date including pre-releases)]]
