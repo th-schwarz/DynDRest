@@ -89,8 +89,11 @@ class OtherRestMockTest {
     }
 
     @Test
-    void testFavicon() throws Exception {
-        mockMvc.perform(get("/favicon.ico")).andExpect(status().isOk()).andExpect(content().string(""));
+    void testSvgFavicon() throws Exception {
+        mockMvc.perform(get("/favicon.svg"))
+                .andExpect(status().isOk())
+                .andExpect(content().contentType("image/svg+xml"))
+                .andExpect(content().string(containsString("DynDRest")));
     }
 
     @Test

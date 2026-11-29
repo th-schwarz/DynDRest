@@ -33,7 +33,8 @@ import org.springframework.util.StringUtils;
 @EnableWebSecurity
 @Slf4j
 public class SecurityConfig {
-  private static final List<String> PUBLIC_ENDPOINTS = new ArrayList<>(List.of("/", "/favicon.ico", "/error"));
+  private static final List<String> PUBLIC_ENDPOINTS =
+      new ArrayList<>(List.of("/", "/favicon.ico", "/favicon.svg", "/error"));
   private final AppConfig appConfig;
   static final PasswordEncoder PASSWORD_ENCODER =
       PasswordEncoderFactories.createDelegatingPasswordEncoder();
