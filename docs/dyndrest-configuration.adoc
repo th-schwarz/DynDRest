@@ -13,7 +13,7 @@ Below all default settings are listed.
 
 [source,yaml]
 // include is disabled on github
-// application.yml 2026-10
+// application.yml 2026-11
 ----
 ## server settings
 server:

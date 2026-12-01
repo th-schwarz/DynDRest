@@ -160,19 +160,12 @@ cloudflare:
 
 If both are configured, the API token takes precedence and the API key and email are ignored. Further settings can be found at link:docs/dyndrest-configuration.adoc#_cloudflare[Cloudflare configuration].
 
-=== Netcup
-
 To use Netcup, set `dyndrest.provider` to `netcup` and configure the Netcup API key:
 
 [source,yaml]
 ----
 netcup:
   api-key: your-netcup-api-key
-  base-url: https://api.netcup.com/v1
-  default-ttl: 60
-  connect-timeout: 10s
-  response-timeout: 30s
-  changeset-timeout: 120s
 ----
 
 The API endpoint, TTL, and timeout values shown above are the defaults. More details are available in the link:docs/dyndrest-configuration.adoc#_netcup[Netcup configuration].
