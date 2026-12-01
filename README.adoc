@@ -9,7 +9,7 @@
 
 [cols="2*",frame=none,grid=none]
 |===
-|image:img/DynDRest-logo-light-wide.svg[logo,300]
+|image:img/logo-light.svg[logo,300]
 |image:https://github.com/th-schwarz/DynDRest/actions/workflows/build-and-analyse.yml/badge.svg["GitHub CI Build Status",link="https://github.com/th-schwarz/DynDRest/actions/workflows/build-and-analyse.yml"]
 
 {sonarURL}[image:https://sonarcloud.io/api/project_badges/measure?project=th-schwarz_DynDRest&metric=alert_status[Quality Gate Status]]
