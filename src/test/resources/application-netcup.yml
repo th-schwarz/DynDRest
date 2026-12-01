@@ -1,0 +1,38 @@
+spring:
+  main:
+    banner-mode: off
+  security:
+    user:
+      name: dyndns
+      password: test123
+  datasource:
+    url: jdbc:h2:mem:dyndrest-netcup;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=false
+    driverClassName: org.h2.Driver
+    username: dba
+  liquibase:
+    drop-first: true
+    contexts: test
+  jpa:
+    show-sql: false
+
+server:
+  address: 127.0.0.1
+  servlet:
+    context-path: /
+
+dyndrest:
+  provider: netcup
+  host-validation-enabled: false
+  zone-update-scheduler-enabled: false
+  admin-user-name: admin
+  admin-user-password: admin
+
+zones: []
+
+netcup:
+  base-url: https://api.netcup.com/v1
+  default-ttl: 61
+  connect-timeout: 11s
+  response-timeout: 31s
+  changeset-timeout: 121s
+  api-key: test-netcup-api-key

@@ -78,6 +78,16 @@ cloudflare:
   #api-key: 12345678901234567890123456789
   #email: email@mydomain.com
 
+## configuration for the netcup API
+netcup:
+  base-url: https://api.netcup.com/v1
+  default-ttl: 60
+  connect-timeout: 10s
+  response-timeout: 30s
+  changeset-timeout: 120s
+  # authentication, has to be set at the individual property
+  #api-key: your-netcup-api-key
+
 ## import of the individual configuration settings
 spring:
   config:
@@ -210,6 +220,30 @@ cloudflare:
 The `base-url` defaults to the official Cloudflare API endpoint and normally does not need to be changed. The `default-ttl` controls the time-to-live (in seconds) for DNS records managed by DynDRest. The `connect-timeout` (default: `10s`) and `response-timeout` (default: `30s`) configure the network timeouts for requests to the Cloudflare API.
 
 NOTE: The Cloudflare integration is implemented via https://git.mein-gateway.de/thischwa/CloudflareDNS-java[CloudflareDNS-java].
+
+==== Netcup (NetcupDNS-java)
+
+To use Netcup, set `dyndrest.provider` to `netcup` and configure the API key:
+
+[source,yaml]
+----
+netcup:
+  api-key: your-netcup-api-key
+----
+
+The optional settings are:
+
+[source,yaml]
+----
+netcup:
+  base-url: https://api.netcup.com/v1
+  default-ttl: 60
+  connect-timeout: 10s
+  response-timeout: 30s
+  changeset-timeout: 120s
+----
+
+The `base-url` defaults to Netcup's DNS API endpoint. `default-ttl` specifies the TTL for new records; `connect-timeout`, `response-timeout`, and `changeset-timeout` control connection, response, and changeset request limits. The Netcup integration is implemented via NetcupDNS-java.
 
 === Logging
 

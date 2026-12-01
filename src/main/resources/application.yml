@@ -54,6 +54,14 @@ cloudflare:
   connect-timeout: 10s
   response-timeout: 30s
 
+## configuration for netcup
+netcup:
+  base-url: https://api.netcup.com/v1
+  default-ttl: 60
+  connect-timeout: 10s
+  response-timeout: 30s
+  changeset-timeout: 120s
+
 ## import of the individual configuration settings
 spring:
   config:
