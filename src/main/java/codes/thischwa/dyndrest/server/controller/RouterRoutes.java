@@ -68,13 +68,13 @@ public interface RouterRoutes {
           example = "mydyndns.domain.com")
       @PathVariable
       String host,
-      @Schema(description = "An IPv4 address.", type = "string", examples = "127.1.2.4")
+      @Schema(description = "An IPv4 address.", type = "string", examples = "192.0.2.4")
       @RequestParam(name = "ipv4", required = false)
       InetAddress ipv4,
       @Schema(
           description = "An IPv6 address.",
           type = "string",
-          examples = "2a03:4000:41:32:0:0:0:2")
+          examples = "2001:db8:0:0:0:0:0:2")
       @RequestParam(name = "ipv6", required = false)
       InetAddress ipv6,
       HttpServletRequest req);
