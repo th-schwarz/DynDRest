@@ -4,15 +4,20 @@ on:
   schedule:
     - cron: '15 5 * * *'
 
+permissions:
+  actions: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - name: Delete workflow runs
-        uses: MajorScruffy/delete-old-workflow-runs@v0.3.0
-        with:
-          repository: th-schwarz/DynDRest   # replace this with your own repository
-          #older-than-seconds: 604800        # remove all workflow runs older than 7 day
-          older-than-seconds: 14515200        # remove all workflow runs older than 6 month
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          run_ids="$(gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/runs?per_page=100" \
+            --jq '.workflow_runs[] | select((.created_at | fromdateiso8601) < (now - 14515200)) | .id')"
+          while IFS= read -r run_id; do
+            [ -n "$run_id" ] || continue
+            gh run delete "$run_id"
+          done <<< "$run_ids"
