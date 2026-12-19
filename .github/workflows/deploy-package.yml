@@ -34,18 +34,14 @@ jobs:
           owner="${GITHUB_REPOSITORY_OWNER,,}"
           image="$REGISTRY/$owner/dyndrest"
 
-          # main is fast-forwarded by update-main.yml with the GITHUB_TOKEN, which doesn't trigger
-          # this workflow, so release tags publish 'latest' themselves
+          tag="${GITHUB_REF_NAME,,}"
+          tag="${tag//\//-}"
+          tag="$(echo "$tag" | sed -E 's/[^a-z0-9._-]/-/g')"
+
+          # release tags also publish 'latest'
           extra_tag=""
-          if [ "${GITHUB_REF_NAME}" = "main" ]; then
-            tag="latest"
-          else
-            tag="${GITHUB_REF_NAME,,}"
-            tag="${tag//\//-}"
-            tag="$(echo "$tag" | sed -E 's/[^a-z0-9._-]/-/g')"
-            if [ "${GITHUB_REF_TYPE}" = "tag" ] && [[ "${GITHUB_REF_NAME}" == v* ]]; then
-              extra_tag="latest"
-            fi
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [[ "${GITHUB_REF_NAME}" == v* ]]; then
+            extra_tag="latest"
           fi
 
           echo "IMAGE=$image" >> "$GITHUB_ENV"
