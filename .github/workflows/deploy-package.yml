@@ -34,17 +34,22 @@ jobs:
           owner="${GITHUB_REPOSITORY_OWNER,,}"
           image="$REGISTRY/$owner/dyndrest"
 
-          # main is fast-forwarded by update-main.yml with the GITHUB_TOKEN, which doesn't trigger
-          # this workflow, so release tags publish 'latest' themselves
+          tag="${GITHUB_REF_NAME,,}"
+          tag="${tag//\//-}"
+          tag="$(echo "$tag" | sed -E 's/[^a-z0-9._-]/-/g')"
+
+          # only the highest stable release tag (vX.Y.Z) publishes 'latest';
+          # pre-releases, hotfixes of older lines and re-runs of old tags don't
           extra_tag=""
-          if [ "${GITHUB_REF_NAME}" = "main" ]; then
-            tag="latest"
-          else
-            tag="${GITHUB_REF_NAME,,}"
-            tag="${tag//\//-}"
-            tag="$(echo "$tag" | sed -E 's/[^a-z0-9._-]/-/g')"
-            if [ "${GITHUB_REF_TYPE}" = "tag" ] && [[ "${GITHUB_REF_NAME}" == v* ]]; then
+          if [ "${GITHUB_REF_TYPE}" = "tag" ] && [[ "${GITHUB_REF_NAME}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            highest="$(git ls-remote --tags --refs origin 'v*' \
+              | sed 's#.*refs/tags/##' \
+              | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' \
+              | sort -V | tail -n1)"
+            if [ "${GITHUB_REF_NAME}" = "$highest" ]; then
               extra_tag="latest"
+            else
+              echo "${GITHUB_REF_NAME} is not the highest release tag (${highest}), skipping 'latest'"
             fi
           fi
 

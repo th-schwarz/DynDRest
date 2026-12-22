@@ -30,7 +30,8 @@ DynDRest is a simple REST-service for dynamic DNS. The basic idea is to have mul
 
 There are currently the following implementations:
 
-- The JSON-API of https://www.internetx.com/en/domains/autodns[AutoDNS].
+- The JSON-API of https://www.internetx.com/en/domains/autodns[AutoDNS]. +
+  Implemented by https://github.com/InterNetX/java-domainrobot-sdk[java-domainrobot-sdk]
 - The JSON-API of https://www.cloudflare.com/[Cloudflare]. +
   Implemented by https://git.mein-gateway.de/thischwa/CloudflareDNS-java[CloudflareDNS-java].
 - The JSON-API of https://www.netcup.com/[Netcup]. +
