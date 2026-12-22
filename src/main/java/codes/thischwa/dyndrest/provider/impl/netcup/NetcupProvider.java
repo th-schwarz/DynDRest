@@ -21,9 +21,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
 import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.InitializingBean;
@@ -89,13 +87,13 @@ public class NetcupProvider extends GenericProvider implements InitializingBean 
       List<RecordEntity> records = ncDnsClient.recordListBySubdomain(zone, sld, RecordType.A, RecordType.AAAA);
       IpSetting ipSetting = new IpSetting();
       records.stream()
-          .filter(record -> RecordType.A.getType().equals(record.getType()))
+          .filter(recordEntity -> RecordType.A.getType().equals(recordEntity.getType()))
           .findFirst()
-          .ifPresent(record -> ipSetting.setIpv4(record.getContent()));
+          .ifPresent(recordEntity -> ipSetting.setIpv4(recordEntity.getContent()));
       records.stream()
-          .filter(record -> RecordType.AAAA.getType().equals(record.getType()))
+          .filter(recordEntity -> RecordType.AAAA.getType().equals(recordEntity.getType()))
           .findFirst()
-          .ifPresent(record -> ipSetting.setIpv6(record.getContent()));
+          .ifPresent(recordEntity -> ipSetting.setIpv6(recordEntity.getContent()));
       return ipSetting;
     } catch (NetcupApiException e) {
       throw new ProviderException(e);
@@ -139,47 +137,68 @@ public class NetcupProvider extends GenericProvider implements InitializingBean 
 
   @Override
   public List<HostInfoHolder> getCurrentConfiguredHosts(List<HostEnriched> hostsEnriched) throws ProviderException {
-    Map<String, ZoneEntity> knownRealZones = new HashMap<>();
     Map<String, HostEnriched> hostsByString = new HashMap<>();
-    List<HostInfoHolder> hosts = new ArrayList<>();
-
     for (HostEnriched host : hostsEnriched) {
       hostsByString.put(host.getFullHost(), host);
-      if (!knownRealZones.containsKey(host.getZone())) {
-        try {
-          knownRealZones.put(host.getZone(), ncDnsClient.zoneGet(host.getZone()));
-        } catch (NetcupApiException e) {
-          throw new ProviderException("Failed to get zone: " + host.getZone(), e);
-        }
-      }
     }
 
-    for (ZoneEntity zone : knownRealZones.values()) {
-      List<RecordEntity> records;
-      try {
-        records = ncDnsClient.recordListByType(zone, RecordType.A, RecordType.AAAA);
-      } catch (NetcupApiException e) {
-        log.error("Error while fetching IP settings of zone {}", zone.getName(), e);
-        throw new ProviderException("Error while fetching IP settings.", e);
-      }
-      Map<String, List<RecordEntity>> recordsByHost = NcDnsClient.groupRecordsByFqdn(records);
-      for (Map.Entry<String, List<RecordEntity>> entry : recordsByHost.entrySet()) {
-        HostEnriched host = hostsByString.get(entry.getKey());
-        if (host == null) {
-          continue;
-        }
-        IpSetting ipSetting = new IpSetting();
-        for (RecordEntity record : entry.getValue()) {
-          if (RecordType.A.getType().equals(record.getType()) && ipSetting.getIpv4() == null) {
-            ipSetting.setIpv4(record.getContent());
-          } else if (RecordType.AAAA.getType().equals(record.getType()) && ipSetting.getIpv6() == null) {
-            ipSetting.setIpv6(record.getContent());
-          }
-        }
-        hosts.add(HostInfoHolder.of(host, ipSetting));
-      }
+    List<HostInfoHolder> hosts = new ArrayList<>();
+    for (ZoneEntity zone : fetchZones(hostsEnriched).values()) {
+      collectHostInfos(zone, hostsByString, hosts);
     }
     return hosts;
+  }
+
+  private Map<String, ZoneEntity> fetchZones(List<HostEnriched> hostsEnriched) throws ProviderException {
+    Map<String, ZoneEntity> zones = new HashMap<>();
+    for (HostEnriched host : hostsEnriched) {
+      if (!zones.containsKey(host.getZone())) {
+        zones.put(host.getZone(), fetchZone(host.getZone()));
+      }
+    }
+    return zones;
+  }
+
+  private ZoneEntity fetchZone(String zoneName) throws ProviderException {
+    try {
+      return ncDnsClient.zoneGet(zoneName);
+    } catch (NetcupApiException e) {
+      throw new ProviderException("Failed to get zone: " + zoneName, e);
+    }
+  }
+
+  private void collectHostInfos(
+      ZoneEntity zone, Map<String, HostEnriched> hostsByString, List<HostInfoHolder> hosts) throws ProviderException {
+    Map<String, List<RecordEntity>> recordsByHost = NcDnsClient.groupRecordsByFqdn(fetchIpRecords(zone));
+    for (Map.Entry<String, List<RecordEntity>> entry : recordsByHost.entrySet()) {
+      HostEnriched host = hostsByString.get(entry.getKey());
+      if (host != null) {
+        hosts.add(HostInfoHolder.of(host, toIpSetting(entry.getValue())));
+      }
+    }
+  }
+
+  private List<RecordEntity> fetchIpRecords(ZoneEntity zone) throws ProviderException {
+    try {
+      return ncDnsClient.recordListByType(zone, RecordType.A, RecordType.AAAA);
+    } catch (NetcupApiException e) {
+      log.error("Error while fetching IP settings of zone {}", zone.getName(), e);
+      throw new ProviderException("Error while fetching IP settings.", e);
+    }
+  }
+
+  private static IpSetting toIpSetting(List<RecordEntity> records) {
+    IpSetting ipSetting = new IpSetting();
+    findFirstContent(records, RecordType.A).ifPresent(ipSetting::setIpv4);
+    findFirstContent(records, RecordType.AAAA).ifPresent(ipSetting::setIpv6);
+    return ipSetting;
+  }
+
+  private static Optional<String> findFirstContent(List<RecordEntity> records, RecordType type) {
+    return records.stream()
+        .filter(recordEntity -> type.getType().equals(recordEntity.getType()))
+        .map(RecordEntity::getContent)
+        .findFirst();
   }
 
   @Override
@@ -266,10 +285,7 @@ public class NetcupProvider extends GenericProvider implements InitializingBean 
     return !ncDnsClient.recordListBySubdomain(zone, sld, RecordType.A, RecordType.AAAA).isEmpty();
   }
 
-  private void addRecordsToCreate(String sld, @Nullable IpSetting ipSetting, List<RecordEntity> records) {
-    if (ipSetting == null) {
-      return;
-    }
+  private void addRecordsToCreate(String sld, IpSetting ipSetting, List<RecordEntity> records) {
     if (ipSetting.getIpv4() != null) {
       records.add(RecordEntity.build(sld, RecordType.A, defaultTtl, ipSetting.getIpv4().getHostAddress()));
     }
@@ -284,21 +300,20 @@ public class NetcupProvider extends GenericProvider implements InitializingBean 
       List<RecordEntity> recordsToCreate,
       List<RecordEntity> recordsToUpdate) throws NetcupApiException {
     IpSetting ipSetting = host.getIpSetting();
-    if (ipSetting == null || ipSetting.isNotSet()) {
+    if (ipSetting.isNotSet()) {
       return;
     }
     List<RecordEntity> currentRecords =
         ncDnsClient.recordListBySubdomain(zone, host.getSld(), RecordType.A, RecordType.AAAA);
     String ipv4 = ipSetting.getIpv4() == null ? null : ipSetting.getIpv4().getHostAddress();
     String ipv6 = ipSetting.getIpv6() == null ? null : ipSetting.getIpv6().getHostAddress();
-    addRecordToUpdate(zone, host.getSld(), RecordType.A, ipv4,
+    addRecordToUpdate(host.getSld(), RecordType.A, ipv4,
         currentRecords, recordsToCreate, recordsToUpdate);
-    addRecordToUpdate(zone, host.getSld(), RecordType.AAAA, ipv6,
+    addRecordToUpdate(host.getSld(), RecordType.AAAA, ipv6,
         currentRecords, recordsToCreate, recordsToUpdate);
   }
 
   private void addRecordToUpdate(
-      ZoneEntity zone,
       String sld,
       RecordType type,
       @Nullable String ip,

@@ -201,7 +201,7 @@ public class CloudflareProvider extends GenericProvider implements InitializingB
       List<RecordEntity> recordsToCreate,
       List<RecordEntity> recordsToUpdate) throws CloudflareApiException {
     IpSetting ipSetting = host.getIpSetting();
-    if (ipSetting == null || ipSetting.isNotSet()) {
+    if (ipSetting.isNotSet()) {
       return;
     }
     List<RecordEntity> currentRecords =

@@ -103,7 +103,7 @@ public class ZoneUpdaterService {
       for (HostInfoHolder host : hosts) {
         String zoneStr = host.getZone();
         HostInfoHolder existing = currentHosts.get(host.getFullHost());
-        if (existing == null || existing.getIpSetting() == null || existing.getIpSetting().isNotSet()) {
+        if (existing == null || existing.getIpSetting().isNotSet()) {
           throw new IllegalStateException("Initial assignment must be processed synchronously: " + host.getFullHost());
         }
         if (!existing.getIpSetting().equals(host.getIpSetting())) {
@@ -278,7 +278,7 @@ public class ZoneUpdaterService {
         throw new IllegalArgumentException("Host not found: " + fullHost);
       }
       HostInfoHolder current = currentHosts.get(fullHost);
-      return current == null || current.getIpSetting() == null || current.getIpSetting().isNotSet();
+      return current == null || current.getIpSetting().isNotSet();
     });
   }
 }
