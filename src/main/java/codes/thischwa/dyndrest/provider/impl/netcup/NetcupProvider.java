@@ -192,6 +192,7 @@ public class NetcupProvider extends GenericProvider implements InitializingBean 
       ZoneEntity zone = ncDnsClient.zoneGet(zoneName);
       List<RecordEntity> recordsToCreate = new ArrayList<>();
       List<RecordEntity> recordsToUpdate = new ArrayList<>();
+      List<RecordEntity> recordsToDelete = new ArrayList<>();
       if (creates != null) {
         for (HostInfoHolder host : creates) {
           addRecordsToCreate(host.getSld(), host.getIpSetting(), recordsToCreate);
@@ -202,7 +203,14 @@ public class NetcupProvider extends GenericProvider implements InitializingBean 
           addRecordsToUpdate(zone, host, recordsToCreate, recordsToUpdate);
         }
       }
-      ncDnsClient.recordBatch(zone, recordsToCreate, recordsToUpdate, null);
+      if (deletes != null) {
+        for (String host : deletes) {
+          String sld = getSubdomainFromDelete(host, zoneName);
+          recordsToDelete.addAll(ncDnsClient.recordListBySubdomain(zone, sld, RecordType.A, RecordType.AAAA));
+        }
+      }
+      ncDnsClient.recordBatch(zone, recordsToCreate, recordsToUpdate,
+          recordsToDelete.isEmpty() ? null : recordsToDelete);
     } catch (NetcupApiException e) {
       throw new ProviderException(e);
     }
@@ -222,6 +230,11 @@ public class NetcupProvider extends GenericProvider implements InitializingBean 
 
   private String getSubdomainFromHost(String host) {
     return host.substring(0, host.indexOf('.'));
+  }
+
+  private String getSubdomainFromDelete(String host, String zone) {
+    String zoneSuffix = "." + zone;
+    return host.endsWith(zoneSuffix) ? host.substring(0, host.length() - zoneSuffix.length()) : host;
   }
 
   private boolean sldCreateUpdateOrDeleteIp(

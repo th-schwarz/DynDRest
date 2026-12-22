@@ -118,6 +118,24 @@ class NetcupProviderMockTest {
   }
 
   @Test
+  void deletesRecordsForFqdnsAndSubdomainsInOneBatch() throws NetcupApiException, ProviderException {
+    RecordEntity fqdnARecord = record("fqdn-a", "remove", RecordType.A, "192.0.2.1");
+    RecordEntity fqdnAaaaRecord = record("fqdn-aaaa", "remove", RecordType.AAAA, "2001:db8::1");
+    RecordEntity sldARecord = record("sld-a", "legacy", RecordType.A, "192.0.2.2");
+    when(ncDnsClient.recordListBySubdomain(zoneEntity, "remove", RecordType.A, RecordType.AAAA))
+        .thenReturn(List.of(fqdnARecord, fqdnAaaaRecord));
+    when(ncDnsClient.recordListBySubdomain(zoneEntity, "legacy", RecordType.A, RecordType.AAAA))
+        .thenReturn(List.of(sldARecord));
+
+    provider.patch("example.com", null, null, List.of("remove.example.com", "legacy"));
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    ArgumentCaptor<List<RecordEntity>> deletes = ArgumentCaptor.forClass((Class) List.class);
+    verify(ncDnsClient).recordBatch(eq(zoneEntity), eq(List.of()), eq(List.of()), deletes.capture());
+    assertEquals(List.of(fqdnARecord, fqdnAaaaRecord, sldARecord), deletes.getValue());
+  }
+
+  @Test
   void wrapsImmutableRecordApiErrorsAsProviderExceptions() throws NetcupApiException {
     RecordEntity immutableRecord = record("immutable-id", "test", RecordType.A, "192.0.2.1");
     immutableRecord.setImmutable(true);

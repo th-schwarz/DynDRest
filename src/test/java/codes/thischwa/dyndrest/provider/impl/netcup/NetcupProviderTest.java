@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import codes.thischwa.dyndrest.AbstractNetcupTest;
 import codes.thischwa.dyndrest.model.Host;
+import codes.thischwa.dyndrest.model.HostInfoHolder;
 import codes.thischwa.dyndrest.model.IpSetting;
 import codes.thischwa.dyndrest.provider.Provider;
 import codes.thischwa.dyndrest.provider.ProviderException;
@@ -97,6 +98,38 @@ public class NetcupProviderTest extends AbstractNetcupTest {
   }
 
   @Test
+  void testPatch() throws Exception {
+    String sldCreate1 = SLD_PREFIX + "patch-create1";
+    String sldCreate2 = SLD_PREFIX + "patch-create2";
+    String sldUpdate1 = SLD_PREFIX + "patch-update1";
+    IpSetting ipCreate1 = new IpSetting(TEST_IPV4_BASE, TEST_IPV6_BASE);
+    IpSetting ipCreate2 = new IpSetting(TEST_IPV4_ALT, TEST_IPV6_ALT);
+    IpSetting ipUpdate1Initial = new IpSetting(TEST_IPV4_BASE, TEST_IPV6_BASE);
+    IpSetting ipUpdate1New = new IpSetting(TEST_IPV4_ALT, TEST_IPV6_ALT);
+
+    Host create1 = activateHost(sldCreate1, null);
+    Host create2 = activateHost(sldCreate2, null);
+    Host update1 = activateHost(sldUpdate1, ipUpdate1Initial);
+
+    List<HostInfoHolder> creates = List.of(hostInfo(sldCreate1, ipCreate1), hostInfo(sldCreate2, ipCreate2));
+    List<HostInfoHolder> updates = List.of(hostInfo(sldUpdate1, ipUpdate1New));
+    netcupProvider.patch(ZONE_NAME, creates, updates, null);
+
+    verifyHostIpSetting(create1, ipCreate1);
+    verifyHostIpSetting(create2, ipCreate2);
+    verifyHostIpSetting(update1, ipUpdate1New);
+
+    netcupProvider.patch(
+        ZONE_NAME, null, null, List.of(sldCreate1 + "." + ZONE_NAME, sldCreate2));
+    assertTrue(netcupProvider.info(sldCreate1 + "." + ZONE_NAME).isNotSet());
+    assertTrue(netcupProvider.info(sldCreate2 + "." + ZONE_NAME).isNotSet());
+
+    removeHost(create1);
+    removeHost(create2);
+    verifyHostRemoval(update1);
+  }
+
+  @Test
   void testFetchZoneFromInvalidSld() {
     String invalidSld = "nonexistent-" + DEFAULT_FQDN;
     assertThrows(IllegalArgumentException.class, () -> netcupProvider.fetchZoneFromHost(invalidSld));
@@ -173,6 +206,10 @@ public class NetcupProviderTest extends AbstractNetcupTest {
   private void verifyHostIpSetting(Host host, IpSetting expected) throws ProviderException {
     IpSetting actual = netcupProvider.info(host.getSld() + "." + ZONE_NAME);
     assertEquals(expected, actual);
+  }
+
+  private HostInfoHolder hostInfo(String sld, IpSetting ipSetting) {
+    return HostInfoHolder.of(hostZoneService.getHost(sld + "." + ZONE_NAME).orElseThrow(), ipSetting);
   }
 
   private void verifyHostRemoval(Host host) throws ProviderException {

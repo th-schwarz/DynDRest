@@ -134,10 +134,35 @@ public class CloudflareProvider extends GenericProvider implements InitializingB
     }
 
     List<RecordEntity> recordsToCreate = convertToRecords(creates);
-    List<RecordEntity> recordsToUpdate = convertToRecords(updates);
+    List<RecordEntity> recordsToUpdate = null;
+    if (updates != null) {
+      if (recordsToCreate == null) {
+        recordsToCreate = new ArrayList<>();
+      }
+      recordsToUpdate = new ArrayList<>();
+      try {
+        for (HostInfoHolder host : updates) {
+          addRecordsToUpdate(zoneEntity, host, recordsToCreate, recordsToUpdate);
+        }
+      } catch (CloudflareApiException e) {
+        throw new ProviderException(e);
+      }
+    }
+    List<RecordEntity> recordsToDelete = new ArrayList<>();
+    if (deletes != null) {
+      try {
+        for (String host : deletes) {
+          String sld = getSubdomainFromDelete(host, zone);
+          recordsToDelete.addAll(cfDnsClient.recordListBySubdomain(zoneEntity, sld, RecordType.A, RecordType.AAAA));
+        }
+      } catch (CloudflareApiException e) {
+        throw new ProviderException(e);
+      }
+    }
 
     try {
-      cfDnsClient.recordBatch(zoneEntity, recordsToCreate, recordsToUpdate, null, null);
+      cfDnsClient.recordBatch(zoneEntity, recordsToCreate, recordsToUpdate, null,
+          recordsToDelete.isEmpty() ? null : recordsToDelete);
     } catch (CloudflareApiException e) {
       throw new ProviderException(e);
     }
@@ -168,6 +193,45 @@ public class CloudflareProvider extends GenericProvider implements InitializingB
     rec.setName(sld);
     rec.setContent(ip.getHostAddress());
     return rec;
+  }
+
+  private void addRecordsToUpdate(
+      ZoneEntity zone,
+      HostInfoHolder host,
+      List<RecordEntity> recordsToCreate,
+      List<RecordEntity> recordsToUpdate) throws CloudflareApiException {
+    IpSetting ipSetting = host.getIpSetting();
+    if (ipSetting == null || ipSetting.isNotSet()) {
+      return;
+    }
+    List<RecordEntity> currentRecords =
+        cfDnsClient.recordListBySubdomain(zone, host.getSld(), RecordType.A, RecordType.AAAA);
+    addRecordToUpdate(host.getSld(), RecordType.A, ipSetting.getIpv4(), currentRecords,
+        recordsToCreate, recordsToUpdate);
+    addRecordToUpdate(host.getSld(), RecordType.AAAA, ipSetting.getIpv6(), currentRecords,
+        recordsToCreate, recordsToUpdate);
+  }
+
+  private void addRecordToUpdate(
+      String sld,
+      RecordType type,
+      @Nullable InetAddress ip,
+      List<RecordEntity> currentRecords,
+      List<RecordEntity> recordsToCreate,
+      List<RecordEntity> recordsToUpdate) {
+    if (ip == null) {
+      return;
+    }
+    RecordEntity currentRecord = currentRecords.stream()
+        .filter(record -> type.getType().equals(record.getType()))
+        .findFirst()
+        .orElse(null);
+    if (currentRecord == null) {
+      recordsToCreate.add(convert(sld, type, ip));
+    } else if (!NetUtil.ipEquals(currentRecord.getContent(), ip.getHostAddress())) {
+      currentRecord.setContent(ip.getHostAddress());
+      recordsToUpdate.add(currentRecord);
+    }
   }
 
   /**
@@ -313,6 +377,11 @@ public class CloudflareProvider extends GenericProvider implements InitializingB
 
   private String getSubdomainFromHost(String host) {
     return host.substring(0, host.indexOf("."));
+  }
+
+  private String getSubdomainFromDelete(String host, String zone) {
+    String zoneSuffix = "." + zone;
+    return host.endsWith(zoneSuffix) ? host.substring(0, host.length() - zoneSuffix.length()) : host;
   }
 
   /**
