@@ -28,6 +28,7 @@
         <springdoc.plugin.version>1.5</springdoc.plugin.version>
         <domainrobot.version>0.2.8</domainrobot.version>
         <cloudflare-java.version>1.0.0</cloudflare-java.version>
+        <netcup-java.version>1.0.0-rc.1</netcup-java.version>
         <dnsjava.version>3.6.3</dnsjava.version>
         <janino.version>3.1.12</janino.version>
         <jspecify.version>1.0.1</jspecify.version>
@@ -186,6 +187,11 @@
             <groupId>codes.thischwa</groupId>
             <artifactId>cloudflaredns</artifactId>
             <version>${cloudflare-java.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>codes.thischwa</groupId>
+            <artifactId>netcupdns</artifactId>
+            <version>${netcup-java.version}</version>
         </dependency>
         <dependency>
             <groupId>org.apache.httpcomponents.core5</groupId>

@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -16,6 +17,7 @@ import codes.thischwa.cf.model.RecordEntity;
 import codes.thischwa.cf.model.RecordType;
 import codes.thischwa.cf.model.ZoneEntity;
 import codes.thischwa.dyndrest.model.HostEnriched;
+import codes.thischwa.dyndrest.model.HostInfoHolder;
 import codes.thischwa.dyndrest.model.IpSetting;
 import codes.thischwa.dyndrest.model.config.AppConfig;
 import codes.thischwa.dyndrest.provider.ProviderException;
@@ -26,6 +28,7 @@ import java.net.Inet4Address;
 import java.net.UnknownHostException;
 import java.time.Duration;
 import java.util.Collections;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -119,5 +122,62 @@ class CloudflareProviderMockTest {
 		provider.addOrUpdate(host, deleteIpSetting);
 
 		verify(cfDnsClient, times(1)).recordDelete(eq(zoneEntity), eq(existingRecord));
+	}
+
+	@Test
+	void deletesRecordsForFqdnsAndSubdomainsInOneBatch() throws CloudflareApiException, ProviderException {
+		RecordEntity fqdnARecord = record("remove", RecordType.A, "192.0.2.1");
+		RecordEntity fqdnAaaaRecord = record("remove", RecordType.AAAA, "2001:db8::1");
+		RecordEntity sldARecord = record("legacy", RecordType.A, "192.0.2.2");
+		when(cfDnsClient.zoneGet("example.com")).thenReturn(zoneEntity);
+		when(cfDnsClient.recordListBySubdomain(zoneEntity, "remove", RecordType.A, RecordType.AAAA))
+				.thenReturn(List.of(fqdnARecord, fqdnAaaaRecord));
+		when(cfDnsClient.recordListBySubdomain(zoneEntity, "legacy", RecordType.A, RecordType.AAAA))
+				.thenReturn(List.of(sldARecord));
+
+		provider.patch("example.com", null, null, List.of("remove.example.com", "legacy"));
+
+		@SuppressWarnings({"unchecked", "rawtypes"})
+		ArgumentCaptor<List<RecordEntity>> deletes = ArgumentCaptor.forClass((Class) List.class);
+		verify(cfDnsClient).recordBatch(eq(zoneEntity), isNull(), isNull(), isNull(), deletes.capture());
+		assertEquals(List.of(fqdnARecord, fqdnAaaaRecord, sldARecord), deletes.getValue());
+	}
+
+	@Test
+	void updatesExistingRecordsAndCreatesMissingRecordTypesInOneBatch()
+			throws CloudflareApiException, ProviderException, UnknownHostException {
+		RecordEntity existingARecord = record("update", RecordType.A, "192.0.2.1");
+		existingARecord.setId("existing-a-id");
+		when(cfDnsClient.zoneGet("example.com")).thenReturn(zoneEntity);
+		when(cfDnsClient.recordListBySubdomain(zoneEntity, "update", RecordType.A, RecordType.AAAA))
+				.thenReturn(List.of(existingARecord));
+
+		HostEnriched host = new HostEnriched();
+		host.setZone("example.com");
+		host.setSld("update");
+		HostInfoHolder update = HostInfoHolder.of(host, new IpSetting("192.0.2.2", "2001:db8::2"));
+
+		provider.patch("example.com", null, List.of(update), null);
+
+		@SuppressWarnings({"unchecked", "rawtypes"})
+		ArgumentCaptor<List<RecordEntity>> creates = ArgumentCaptor.forClass((Class) List.class);
+		@SuppressWarnings({"unchecked", "rawtypes"})
+		ArgumentCaptor<List<RecordEntity>> updates = ArgumentCaptor.forClass((Class) List.class);
+		verify(cfDnsClient).recordBatch(eq(zoneEntity), creates.capture(), updates.capture(), isNull(), isNull());
+		assertEquals(1, creates.getValue().size());
+		assertEquals("update", creates.getValue().get(0).getName());
+		assertEquals(RecordType.AAAA.getType(), creates.getValue().get(0).getType());
+		assertEquals("2001:db8:0:0:0:0:0:2", creates.getValue().get(0).getContent());
+		assertEquals(1, updates.getValue().size());
+		assertEquals("existing-a-id", updates.getValue().get(0).getId());
+		assertEquals("192.0.2.2", updates.getValue().get(0).getContent());
+	}
+
+	private RecordEntity record(String name, RecordType type, String content) {
+		RecordEntity record = new RecordEntity();
+		record.setName(name);
+		record.setType(type.getType());
+		record.setContent(content);
+		return record;
 	}
 }
