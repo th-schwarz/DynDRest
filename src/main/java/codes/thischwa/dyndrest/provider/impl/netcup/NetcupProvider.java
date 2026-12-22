@@ -268,14 +268,14 @@ public class NetcupProvider extends GenericProvider implements InitializingBean 
       return false;
     }
 
-    RecordEntity record = records.get(0);
+    RecordEntity recordEntity = records.get(0);
     if (ip == null) {
-      ncDnsClient.recordDelete(zone, record);
+      ncDnsClient.recordDelete(zone, recordEntity);
       return true;
     }
-    if (!NetUtil.ipEquals(record.getContent(), ip)) {
-      record.setContent(ip);
-      ncDnsClient.recordUpdate(zone, record);
+    if (!NetUtil.ipEquals(recordEntity.getContent(), ip)) {
+      recordEntity.setContent(ip);
+      ncDnsClient.recordUpdate(zone, recordEntity);
       return true;
     }
     return false;
@@ -324,7 +324,7 @@ public class NetcupProvider extends GenericProvider implements InitializingBean 
       return;
     }
     RecordEntity currentRecord = currentRecords.stream()
-        .filter(record -> type.getType().equals(record.getType()))
+        .filter(recordEntity -> type.getType().equals(recordEntity.getType()))
         .findFirst()
         .orElse(null);
     if (currentRecord == null) {

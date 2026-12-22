@@ -223,7 +223,7 @@ public class CloudflareProvider extends GenericProvider implements InitializingB
       return;
     }
     RecordEntity currentRecord = currentRecords.stream()
-        .filter(record -> type.getType().equals(record.getType()))
+        .filter(recordEntity -> type.getType().equals(recordEntity.getType()))
         .findFirst()
         .orElse(null);
     if (currentRecord == null) {
