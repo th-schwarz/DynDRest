@@ -80,7 +80,7 @@ public class CloudflareProviderTest extends AbstractCloudflareTest {
 
   @DynamicPropertySource
   static void configureProperties(DynamicPropertyRegistry registry) {
-    registry.add("cloudflare.apiToken", () -> API_TOKEN);
+    registry.add("cloudflare.api-token", () -> API_TOKEN);
   }
 
   @Test
