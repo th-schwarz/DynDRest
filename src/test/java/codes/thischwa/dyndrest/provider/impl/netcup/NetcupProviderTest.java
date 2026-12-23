@@ -79,7 +79,7 @@ public class NetcupProviderTest extends AbstractNetcupTest {
 
   @DynamicPropertySource
   static void configureProperties(DynamicPropertyRegistry registry) {
-    registry.add("netcup.apiKey", () -> API_KEY);
+    registry.add("netcup.api-key", () -> API_KEY);
   }
 
   @Test
