@@ -41,7 +41,8 @@ public class NetcupProvider extends GenericProvider implements InitializingBean 
       DynamicSecurityChainManager securityChainManager) {
     super(appConfig, securityChainManager, hostZoneService, zoneUpdaterService);
     defaultTtl = config.defaultTtl();
-    NcDnsClientBuilder clientBuilder = new NcDnsClientBuilder().withApiKey(config.apiKey());
+    NcDnsClientBuilder clientBuilder = new NcDnsClientBuilder()
+        .withApiKey(config.apiKey());
     if (config.baseUrl() != null) {
       clientBuilder.withBaseUrl(config.baseUrl());
     }
@@ -122,7 +123,7 @@ public class NetcupProvider extends GenericProvider implements InitializingBean 
   @Override
   public void confirmZone(Zone myZone) throws IllegalArgumentException {
     try {
-      ZoneEntity zone = ncDnsClient.zoneGet(myZone.getName());
+      ZoneEntity zone = fetchZone(myZone.getName());
       log.info("*** Zone confirmed: {}", zone.getName());
       for (HostEnriched host : hostZoneService.getConfiguredHosts()) {
         if (myZone.getName().equals(host.getZone()) && !hasSubdomain(zone, host.getSld())) {
@@ -161,7 +162,8 @@ public class NetcupProvider extends GenericProvider implements InitializingBean 
 
   private ZoneEntity fetchZone(String zoneName) throws ProviderException {
     try {
-      return ncDnsClient.zoneGet(zoneName);
+      return ncDnsClient.zoneGet(zoneName)
+          .orElseThrow(() -> new ProviderException("Zone not found: " + zoneName));
     } catch (NetcupApiException e) {
       throw new ProviderException("Failed to get zone: " + zoneName, e);
     }
@@ -207,8 +209,8 @@ public class NetcupProvider extends GenericProvider implements InitializingBean 
       @Nullable List<HostInfoHolder> creates,
       @Nullable List<HostInfoHolder> updates,
       @Nullable List<String> deletes) throws ProviderException {
+    ZoneEntity zone = fetchZone(zoneName);
     try {
-      ZoneEntity zone = ncDnsClient.zoneGet(zoneName);
       List<RecordEntity> recordsToCreate = new ArrayList<>();
       List<RecordEntity> recordsToUpdate = new ArrayList<>();
       List<RecordEntity> recordsToDelete = new ArrayList<>();
@@ -240,11 +242,7 @@ public class NetcupProvider extends GenericProvider implements InitializingBean 
     if (optHost.isEmpty()) {
       throw new IllegalArgumentException("Host isn't configured: " + fqdn);
     }
-    try {
-      return ncDnsClient.zoneGet(optHost.get().getZone());
-    } catch (NetcupApiException e) {
-      throw new ProviderException("Failed to get zone for host: " + fqdn, e);
-    }
+    return fetchZone(optHost.get().getZone());
   }
 
   private String getSubdomainFromHost(String host) {

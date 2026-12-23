@@ -11,6 +11,7 @@ import static org.mockito.Mockito.when;
 import codes.thischwa.dyndrest.model.HostEnriched;
 import codes.thischwa.dyndrest.model.HostInfoHolder;
 import codes.thischwa.dyndrest.model.IpSetting;
+import codes.thischwa.dyndrest.model.Zone;
 import codes.thischwa.dyndrest.model.config.AppConfig;
 import codes.thischwa.dyndrest.provider.ProviderException;
 import codes.thischwa.dyndrest.server.config.DynamicSecurityChainManager;
@@ -59,7 +60,7 @@ class NetcupProviderMockTest {
     HostEnriched host = new HostEnriched();
     host.setZone("example.com");
     when(hostZoneService.getHost("test.example.com")).thenReturn(Optional.of(host));
-    when(ncDnsClient.zoneGet("example.com")).thenReturn(zoneEntity);
+    when(ncDnsClient.zoneGet("example.com")).thenReturn(Optional.of(zoneEntity));
   }
 
   @Test
@@ -145,6 +146,39 @@ class NetcupProviderMockTest {
     assertThrows(
         ProviderException.class,
         () -> provider.addOrUpdate("test.example.com", setting("192.0.2.2", null)));
+  }
+
+  @Test
+  void throwsProviderExceptionWhenZoneIsMissingForHostOperations() throws NetcupApiException {
+    when(ncDnsClient.zoneGet("example.com")).thenReturn(Optional.empty());
+
+    assertThrows(ProviderException.class, () -> provider.info("test.example.com"));
+    assertThrows(ProviderException.class, () -> provider.addOrUpdate("test.example.com", new IpSetting()));
+  }
+
+  @Test
+  void throwsProviderExceptionWhenZoneIsMissingForPatch() throws NetcupApiException {
+    when(ncDnsClient.zoneGet("example.com")).thenReturn(Optional.empty());
+
+    assertThrows(ProviderException.class, () -> provider.patch("example.com", null, null, null));
+  }
+
+  @Test
+  void throwsProviderExceptionWhenZoneIsMissingForConfiguredHosts() throws NetcupApiException {
+    HostEnriched host = new HostEnriched();
+    host.setZone("example.com");
+    when(ncDnsClient.zoneGet("example.com")).thenReturn(Optional.empty());
+
+    assertThrows(ProviderException.class, () -> provider.getCurrentConfiguredHosts(List.of(host)));
+  }
+
+  @Test
+  void rejectsConfirmationWhenZoneIsMissing() throws NetcupApiException {
+    Zone zone = mock(Zone.class);
+    when(zone.getName()).thenReturn("example.com");
+    when(ncDnsClient.zoneGet("example.com")).thenReturn(Optional.empty());
+
+    assertThrows(IllegalArgumentException.class, () -> provider.confirmZone(zone));
   }
 
   private HostInfoHolder hostInfo(String sld, IpSetting ipSetting) {

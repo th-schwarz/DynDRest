@@ -65,7 +65,7 @@ public class NetcupProviderTest extends AbstractNetcupTest {
       if (DEFAULT_ZONE_MODEL == null) {
         DEFAULT_ZONE_MODEL = hostZoneService.addZone(ZONE_NAME, "root-dns.netcup.net");
       }
-      DEFAULT_ZONE_NC = netcupProvider.ncDnsClient.zoneGet(ZONE_NAME);
+      DEFAULT_ZONE_NC = netcupProvider.ncDnsClient.zoneGet(ZONE_NAME).orElseThrow();
       cleanupDefaultHosts();
     } catch (Exception e) {
       throw new RuntimeException("Test setup failed", e);
@@ -84,7 +84,7 @@ public class NetcupProviderTest extends AbstractNetcupTest {
 
   @Test
   void testZoneInfo() throws Exception {
-    ZoneEntity zone = netcupProvider.ncDnsClient.zoneGet(ZONE_NAME);
+    ZoneEntity zone = netcupProvider.ncDnsClient.zoneGet(ZONE_NAME).orElseThrow();
     assertNotNull(zone);
     assertEquals(ZONE_NAME, zone.getName());
     assertNotNull(zone.getId());
