@@ -56,8 +56,6 @@ public class CloudflareProvider extends GenericProvider implements InitializingB
       clientBuilder.withResponseTimeout(config.responseTimeout());
     }
     if (config.isApiTokenConfigured()) {
-      clientBuilder.withApiTokenAuth(config.apiToken());
-    } else {
       clientBuilder.withEmailKeyAuth(config.email(), config.apiKey());
     }
     cfDnsClient = clientBuilder.build();
@@ -125,13 +123,7 @@ public class CloudflareProvider extends GenericProvider implements InitializingB
   @Override
   public void patch(String zone, @Nullable List<HostInfoHolder> creates, @Nullable List<HostInfoHolder> updates,
                     @Nullable List<String> deletes) throws ProviderException {
-    ZoneEntity zoneEntity;
-    try {
-      zoneEntity = cfDnsClient.zoneGet(zone);
-    } catch (CloudflareApiException e) {
-      log.error("Error while getting zone info of {}", zone, e);
-      throw new ProviderException(e);
-    }
+    ZoneEntity zoneEntity = fetchZone(zone);
 
     List<RecordEntity> recordsToCreate = convertToRecords(creates);
     List<RecordEntity> recordsToUpdate = null;
@@ -249,10 +241,10 @@ public class CloudflareProvider extends GenericProvider implements InitializingB
   public void confirmZone(Zone myZone) throws IllegalArgumentException {
     ZoneEntity zone;
     try {
-      zone = cfDnsClient.zoneGet(myZone.getName());
+      zone = fetchZone(myZone.getName());
       log.info("*** Zone confirmed: {}", zone.getName());
       hostsOfZoneConfirmed(zone);
-    } catch (CloudflareApiException | ProviderException e) {
+    } catch (ProviderException e) {
       log.error("Error while getting zone info of {}", myZone.getName(), e);
       throw new IllegalArgumentException("Zone couldn't be confirmed.");
     }
@@ -268,12 +260,7 @@ public class CloudflareProvider extends GenericProvider implements InitializingB
     for (HostEnriched host : hostsEnriched) {
       hostsByString.put(host.getFullHost(), host);
       if (!knownRealZones.containsKey(host.getZone())) {
-        try {
-          ZoneEntity zone = cfDnsClient.zoneGet(host.getZone());
-          knownRealZones.put(host.getZone(), zone);
-        } catch (CloudflareApiException e) {
-          throw new ProviderException("Failed to get zone: " + host.getZone(), e);
-        }
+        knownRealZones.put(host.getZone(), fetchZone(host.getZone()));
       }
     }
 
@@ -363,10 +350,15 @@ public class CloudflareProvider extends GenericProvider implements InitializingB
     }
     HostEnriched hostEnriched = optFullHost.get();
     String zone = hostEnriched.getZone();
+    return fetchZone(zone);
+  }
+
+  private ZoneEntity fetchZone(String name) throws ProviderException {
     try {
-      return cfDnsClient.zoneGet(zone);
+      return cfDnsClient.zoneGet(name)
+          .orElseThrow(() -> new ProviderException("Zone not found: " + name));
     } catch (CloudflareApiException e) {
-      throw new ProviderException(e);
+      throw new ProviderException("Failed to get zone: " + name, e);
     }
   }
 

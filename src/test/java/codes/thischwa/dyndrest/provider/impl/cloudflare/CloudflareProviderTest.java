@@ -66,7 +66,7 @@ public class CloudflareProviderTest extends AbstractCloudflareTest {
       if (DEFAULT_ZONE_MODEL == null) {
         DEFAULT_ZONE_MODEL = hostZoneService.addZone(ZONE_NAME, "ns1.cloudflare.com");
       }
-      DEFAULT_ZONE_CF = cloudflareProvider.cfDnsClient.zoneGet(ZONE_NAME);
+      DEFAULT_ZONE_CF = cloudflareProvider.cfDnsClient.zoneGet(ZONE_NAME).orElseThrow();
       cleanupDefaultHosts();
     } catch (Exception e) {
       throw new RuntimeException("Test setup failed", e);
@@ -85,7 +85,7 @@ public class CloudflareProviderTest extends AbstractCloudflareTest {
 
   @Test
   void testZoneInfo() throws Exception {
-    ZoneEntity zone = cloudflareProvider.cfDnsClient.zoneGet(ZONE_NAME);
+    ZoneEntity zone = cloudflareProvider.cfDnsClient.zoneGet(ZONE_NAME).orElseThrow();
     assertNotNull(zone);
     assertEquals(ZONE_NAME, zone.getName());
     assertNotNull(zone.getId());

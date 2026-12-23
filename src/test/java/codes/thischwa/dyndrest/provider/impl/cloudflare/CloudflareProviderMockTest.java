@@ -19,6 +19,7 @@ import codes.thischwa.cf.model.ZoneEntity;
 import codes.thischwa.dyndrest.model.HostEnriched;
 import codes.thischwa.dyndrest.model.HostInfoHolder;
 import codes.thischwa.dyndrest.model.IpSetting;
+import codes.thischwa.dyndrest.model.Zone;
 import codes.thischwa.dyndrest.model.config.AppConfig;
 import codes.thischwa.dyndrest.provider.ProviderException;
 import codes.thischwa.dyndrest.server.config.DynamicSecurityChainManager;
@@ -74,7 +75,7 @@ class CloudflareProviderMockTest {
 		HostEnriched hostEnriched = mock(HostEnriched.class);
 		when(hostEnriched.getZone()).thenReturn("example.com");
 		when(hostZoneService.getHost(host)).thenReturn(Optional.of(hostEnriched));
-		when(cfDnsClient.zoneGet("example.com")).thenReturn(zoneEntity);
+		when(cfDnsClient.zoneGet("example.com")).thenReturn(Optional.of(zoneEntity));
 
 		// CREATE: No existing records, create new A record
 		when(cfDnsClient.recordListBySubdomain(eq(zoneEntity), eq(sld), eq(RecordType.A)))
@@ -129,7 +130,7 @@ class CloudflareProviderMockTest {
 		RecordEntity fqdnARecord = record("remove", RecordType.A, "192.0.2.1");
 		RecordEntity fqdnAaaaRecord = record("remove", RecordType.AAAA, "2001:db8::1");
 		RecordEntity sldARecord = record("legacy", RecordType.A, "192.0.2.2");
-		when(cfDnsClient.zoneGet("example.com")).thenReturn(zoneEntity);
+		when(cfDnsClient.zoneGet("example.com")).thenReturn(Optional.of(zoneEntity));
 		when(cfDnsClient.recordListBySubdomain(zoneEntity, "remove", RecordType.A, RecordType.AAAA))
 				.thenReturn(List.of(fqdnARecord, fqdnAaaaRecord));
 		when(cfDnsClient.recordListBySubdomain(zoneEntity, "legacy", RecordType.A, RecordType.AAAA))
@@ -148,7 +149,7 @@ class CloudflareProviderMockTest {
 			throws CloudflareApiException, ProviderException, UnknownHostException {
 		RecordEntity existingARecord = record("update", RecordType.A, "192.0.2.1");
 		existingARecord.setId("existing-a-id");
-		when(cfDnsClient.zoneGet("example.com")).thenReturn(zoneEntity);
+		when(cfDnsClient.zoneGet("example.com")).thenReturn(Optional.of(zoneEntity));
 		when(cfDnsClient.recordListBySubdomain(zoneEntity, "update", RecordType.A, RecordType.AAAA))
 				.thenReturn(List.of(existingARecord));
 
@@ -171,6 +172,43 @@ class CloudflareProviderMockTest {
 		assertEquals(1, updates.getValue().size());
 		assertEquals("existing-a-id", updates.getValue().get(0).getId());
 		assertEquals("192.0.2.2", updates.getValue().get(0).getContent());
+	}
+
+	@Test
+	void throwsProviderExceptionWhenZoneIsMissingForHostOperations() throws CloudflareApiException {
+		String host = "test.example.com";
+		HostEnriched hostEnriched = new HostEnriched();
+		hostEnriched.setZone("example.com");
+		when(hostZoneService.getHost(host)).thenReturn(Optional.of(hostEnriched));
+		when(cfDnsClient.zoneGet("example.com")).thenReturn(Optional.empty());
+
+		assertThrows(ProviderException.class, () -> provider.info(host));
+		assertThrows(ProviderException.class, () -> provider.addOrUpdate(host, new IpSetting()));
+	}
+
+	@Test
+	void throwsProviderExceptionWhenZoneIsMissingForPatch() throws CloudflareApiException {
+		when(cfDnsClient.zoneGet("example.com")).thenReturn(Optional.empty());
+
+		assertThrows(ProviderException.class, () -> provider.patch("example.com", null, null, null));
+	}
+
+	@Test
+	void throwsProviderExceptionWhenZoneIsMissingForConfiguredHosts() throws CloudflareApiException {
+		HostEnriched host = new HostEnriched();
+		host.setZone("example.com");
+		when(cfDnsClient.zoneGet("example.com")).thenReturn(Optional.empty());
+
+		assertThrows(ProviderException.class, () -> provider.getCurrentConfiguredHosts(List.of(host)));
+	}
+
+	@Test
+	void rejectsConfirmationWhenZoneIsMissing() throws CloudflareApiException {
+		Zone zone = mock(Zone.class);
+		when(zone.getName()).thenReturn("example.com");
+		when(cfDnsClient.zoneGet("example.com")).thenReturn(Optional.empty());
+
+		assertThrows(IllegalArgumentException.class, () -> provider.confirmZone(zone));
 	}
 
 	private RecordEntity record(String name, RecordType type, String content) {
