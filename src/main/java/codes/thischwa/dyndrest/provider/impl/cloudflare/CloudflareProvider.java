@@ -56,6 +56,8 @@ public class CloudflareProvider extends GenericProvider implements InitializingB
       clientBuilder.withResponseTimeout(config.responseTimeout());
     }
     if (config.isApiTokenConfigured()) {
+      clientBuilder.withApiTokenAuth(config.apiToken());
+    } else {
       clientBuilder.withEmailKeyAuth(config.email(), config.apiKey());
     }
     cfDnsClient = clientBuilder.build();

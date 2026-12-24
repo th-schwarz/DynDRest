@@ -15,3 +15,4 @@ pom.xml.*
 /docs/openapi/.swagger-codegen**
 /zone*.yml
 /intellij/http-client.private.env.json
+/env/
