@@ -33,9 +33,9 @@ There are currently the following implementations:
 - The JSON-API of https://www.internetx.com/en/domains/autodns[AutoDNS]. +
   Implemented by https://github.com/InterNetX/java-domainrobot-sdk[java-domainrobot-sdk]
 - The JSON-API of https://www.cloudflare.com/[Cloudflare]. +
-  Implemented by https://git.mein-gateway.de/thischwa/CloudflareDNS-java[CloudflareDNS-java].
+  Implemented by https://github.com/th-schwarz/CloudflareDNS-java[CloudflareDNS-java].
 - The JSON-API of https://www.netcup.com/[Netcup]. +
-  Implemented by https://git.mein-gateway.de/thischwa/NetcupDNS-java[NetcupDNS-java].
+  Implemented by https://github.com/th-schwarz/NetcupDNS-java[NetcupDNS-java].
 
 DynDRest is based on spring boot 4, that's why Java 17 or later is required!
 
