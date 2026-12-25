@@ -28,7 +28,7 @@
         <springdoc.plugin.version>1.5</springdoc.plugin.version>
         <domainrobot.version>0.2.8</domainrobot.version>
         <cloudflare-java.version>2.0.0-SNAPSHOT</cloudflare-java.version>
-        <netcup-java.version>1.0.0-SNAPSHOT</netcup-java.version>
+        <netcup-java.version>1.0.0</netcup-java.version>
         <dnsjava.version>3.6.3</dnsjava.version>
         <janino.version>3.1.12</janino.version>
         <jspecify.version>1.0.1</jspecify.version>
