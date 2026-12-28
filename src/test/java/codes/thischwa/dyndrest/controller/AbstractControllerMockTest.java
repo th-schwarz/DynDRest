@@ -12,22 +12,12 @@ import codes.thischwa.dyndrest.service.UpdateLogService;
 import codes.thischwa.dyndrest.service.ZoneUpdaterScheduler;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 @SpringBootTest
 @ActiveProfiles("test")
 abstract class AbstractControllerMockTest {
-
-  @TestConfiguration
-  static class TestConfig {
-    @Bean
-    public AppConfig appConfig() {
-      return new AppConfig("dummy", false, false, 4, "", null, null, null, null, "admin", "adm1n", false, 0);
-    }
-  }
 
   @MockitoBean
   protected Provider provider;
