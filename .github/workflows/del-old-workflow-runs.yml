@@ -19,5 +19,5 @@ jobs:
             --jq '.workflow_runs[] | select((.created_at | fromdateiso8601) < (now - 14515200)) | .id')"
           while IFS= read -r run_id; do
             [ -n "$run_id" ] || continue
-            gh run delete "$run_id"
+            gh run delete "$run_id" --repo "$GITHUB_REPOSITORY"
           done <<< "$run_ids"
