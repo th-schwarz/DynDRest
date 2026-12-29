@@ -11,6 +11,7 @@
 |===
 |image:img/logo-light.svg[logo,300]
 |image:https://github.com/th-schwarz/DynDRest/actions/workflows/build-and-analyse.yml/badge.svg["GitHub CI Build Status",link="https://github.com/th-schwarz/DynDRest/actions/workflows/build-and-analyse.yml"]
+image:https://github.com/th-schwarz/DynDRest/actions/workflows/provider-tests.yml/badge.svg["Provider Tests",link="https://github.com/th-schwarz/DynDRest/actions/workflows/provider-tests.yml"]
 
 {sonarURL}[image:https://sonarcloud.io/api/project_badges/measure?project=th-schwarz_DynDRest&metric=alert_status[Quality Gate Status]]
 {sonarURL}[image:https://sonarcloud.io/api/project_badges/measure?project=th-schwarz_DynDRest&metric=security_rating[Security Rating]]
