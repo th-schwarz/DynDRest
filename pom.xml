@@ -31,7 +31,6 @@
         <netcup-java.version>1.0.0</netcup-java.version>
         <dnsjava.version>3.6.3</dnsjava.version>
         <janino.version>3.1.12</janino.version>
-        <jspecify.version>1.0.1</jspecify.version>
         <swagger-v3-annotations.version>2.2.52</swagger-v3-annotations.version>
 
         <fakerepo.dir>${project.basedir}/fake-repo</fakerepo.dir>
@@ -280,6 +279,15 @@
                             <artifactId>lombok</artifactId>
                         </path>
                     </annotationProcessorPaths>
+                </configuration>
+            </plugin>
+
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <forkCount>3</forkCount>
+                    <reuseForks>true</reuseForks>
                 </configuration>
             </plugin>
 

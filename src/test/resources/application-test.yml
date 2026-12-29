@@ -6,6 +6,10 @@ spring:
       name: dyndns
       password: test123
 
+  # for lokal testing
+  config:
+    import: optional:file:/env/test.env
+
   h2:
     console.enabled: true
 

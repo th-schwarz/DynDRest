@@ -1,0 +1,37 @@
+name: Provider Tests
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 3 * * 1'
+
+concurrency:
+  group: provider-tests-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  provider-tests:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Java and Maven
+        uses: ./.github/actions/setup-java-maven
+
+      - name: Run external provider tests
+        env:
+          DOMAINROBOT_USER: ${{ secrets.DOMAINROBOT_USER }}
+          DOMAINROBOT_PASSWORD: ${{ secrets.DOMAINROBOT_PASSWORD }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+          NC_API_KEY: ${{ secrets.NC_API_KEY }}
+        run: mvn -B test -Dgroups=external
+
+      - name: Publish Test Report
+        uses: ./.github/actions/publish-report/
+        if: ${{ always() }}
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          report-name: Provider Tests

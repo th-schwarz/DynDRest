@@ -10,24 +10,19 @@ import jakarta.annotation.PostConstruct;
 import java.net.UnknownHostException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import liquibase.exception.LiquibaseException;
 import lombok.extern.slf4j.Slf4j;
-import liquibase.integration.spring.SpringLiquibase;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
-import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestClient;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@Import(LiquidBaseConf.class)
 @Transactional
 @ActiveProfiles("test")
-// causes the re-initialization of the database for each test class.
-@DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_CLASS)
+// The application context (incl. the database) is shared between the test classes. The test data is
+// committed once, all changes made by the tests are rolled back by @Transactional.
 @Slf4j
 public abstract class AbstractIntegrationTest {
   protected static final LocalDateTime START_DATETIME = LocalDateTime.of(2023, 11, 30, 13, 30);
@@ -43,7 +38,6 @@ public abstract class AbstractIntegrationTest {
   protected Integer h2z1ID;
   @Autowired protected HostZoneService hostZoneService;
   @Autowired private UpdateLogRepo updateLogRepo;
-  @Autowired(required = false) private SpringLiquibase springLiquibase;
 
   @PostConstruct
   void initTestData() {
@@ -51,18 +45,10 @@ public abstract class AbstractIntegrationTest {
         .baseUrl(getBaseUrl())
         .build();
 
-    // Ensure Liquibase has run if available
-    if (springLiquibase != null) {
-      try {
-        springLiquibase.afterPropertiesSet();
-      } catch (LiquibaseException e) {
-        throw new RuntimeException("Failed to initialize Liquibase", e);
-      }
-    }
-
     try {
-      // Check if data already exists
+      // Check if data already exists, e.g. created by another test class sharing the context
       if (!updateLogRepo.findAll().isEmpty()) {
+        loadTestDataIds();
         return;
       }
       // generate test data
@@ -116,6 +102,19 @@ public abstract class AbstractIntegrationTest {
     } catch (UnknownHostException e) {
       throw new RuntimeException(e);
     }
+  }
+
+  private void loadTestDataIds() {
+    Zone z1 = hostZoneService.getZone("dynhost0.info");
+    Zone z2 = hostZoneService.getZone("dynhost1.info");
+    if (z1 == null || z2 == null) {
+      throw new IllegalStateException("Test data is inconsistent, zones are missing.");
+    }
+    currentDate = z1.getChanged().toLocalDate();
+    z1ID = z1.getId();
+    z2ID = z2.getId();
+    h1z1ID = hostZoneService.getHost("my0.dynhost0.info").orElseThrow().getId();
+    h2z1ID = hostZoneService.getHost("test0.dynhost0.info").orElseThrow().getId();
   }
 
   String getBaseUrl() {

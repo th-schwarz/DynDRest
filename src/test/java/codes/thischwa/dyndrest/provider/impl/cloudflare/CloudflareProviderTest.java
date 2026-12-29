@@ -10,7 +10,6 @@ import codes.thischwa.cf.CloudflareApiException;
 import codes.thischwa.cf.model.RecordEntity;
 import codes.thischwa.cf.model.RecordType;
 import codes.thischwa.cf.model.ZoneEntity;
-import codes.thischwa.dyndrest.AbstractCloudflareTest;
 import codes.thischwa.dyndrest.model.Host;
 import codes.thischwa.dyndrest.model.HostInfoHolder;
 import codes.thischwa.dyndrest.model.IpSetting;
@@ -25,12 +24,14 @@ import lombok.extern.slf4j.Slf4j;
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
 @DisplayName("Integration tests: Provider Cloudflare")
+@Tag("external")
 @Slf4j
 public class CloudflareProviderTest extends AbstractCloudflareTest {
   private static final String ZONE_NAME = "mein-d-ns.de";

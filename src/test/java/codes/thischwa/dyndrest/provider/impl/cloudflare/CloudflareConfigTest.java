@@ -2,7 +2,6 @@ package codes.thischwa.dyndrest.provider.impl.cloudflare;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import codes.thischwa.dyndrest.AbstractCloudflareTest;
 import java.time.Duration;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

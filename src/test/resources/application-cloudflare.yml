@@ -10,7 +10,7 @@ spring:
     console.enabled: true
 
   datasource:
-    url: jdbc:h2:mem:dyndrest;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=false
+    url: jdbc:h2:mem:dyndrest-cloudflare;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=false
     driverClassName: org.h2.Driver
     username: dba
 

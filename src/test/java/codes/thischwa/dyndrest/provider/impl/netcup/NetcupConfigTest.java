@@ -2,7 +2,6 @@ package codes.thischwa.dyndrest.provider.impl.netcup;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import codes.thischwa.dyndrest.AbstractNetcupTest;
 import codes.thischwa.dyndrest.provider.Provider;
 import java.time.Duration;
 import org.junit.jupiter.api.Test;

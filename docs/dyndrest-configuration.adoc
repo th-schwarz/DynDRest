@@ -13,16 +13,19 @@ Below all default settings are listed.
 
 [source,yaml]
 // include is disabled on github
-// application.yml 2026-11
+// application.yml 2026-12
 ----
 ## server settings
 server:
   address: 127.0.0.1
   port: 8081
-  forward-headers-strategy: NATIVE
   servlet:
     context-path: /
   shutdown: graceful
+  request:
+    header:
+      forwarded:
+        strategy: web-server
 
 ## management
 management:

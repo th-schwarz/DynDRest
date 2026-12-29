@@ -2,10 +2,13 @@
 server:
   address: 127.0.0.1
   port: 8081
-  forward-headers-strategy: NATIVE
   servlet:
     context-path: /
   shutdown: graceful
+  request:
+    header:
+      forwarded:
+        strategy: web_server
 
 ## management
 management:
