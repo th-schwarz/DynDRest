@@ -38,7 +38,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-        run: mvn -B -DexcludedGroups=external -DtestClasspath=src/test/ verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.projectKey=th-schwarz_DynDRest
+        # sonar.qualitygate.wait: waits until SonarCloud has processed the analysis and fails on a red quality gate
+        run: mvn -B -DexcludedGroups=external -DtestClasspath=src/test/ verify org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.projectKey=th-schwarz_DynDRest -Dsonar.qualitygate.wait=true
 
       - name: Publish Test Report
         uses: ./.github/actions/publish-report/
