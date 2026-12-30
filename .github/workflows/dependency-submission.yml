@@ -1,0 +1,34 @@
+name: Maven Dependency Submission
+
+# submits the resolved maven dependency tree to the GitHub dependency graph,
+# so that the dependabot alerts are based on the current dependencies
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - develop
+    paths:
+      - 'pom.xml'
+      - '.github/workflows/dependency-submission.yml'
+  schedule:
+    - cron: '0 4 * * 1'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dependency-submission:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write  # required to submit the dependency snapshot
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Setup Java and Maven
+        uses: ./.github/actions/setup-java-maven
+
+      - name: Submit dependency snapshot
+        uses: advanced-security/maven-dependency-submission-action@v6
+        with:
+          ignore-maven-wrapper: true
